@@ -1,0 +1,624 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Measurement Converter</title>
+
+<style>
+:root {
+    --bg: #090d1a;
+    --card: #111a2e;
+    --sidebar: #0c1425;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #00e5ff;
+    --accent2: #a855f7;
+    --border: #263650;
+    --error: #ff5c7a;
+    --success: #4ade80;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    transition: 0.3s;
+}
+
+body.light {
+    --bg: #eef2ff;
+    --card: #ffffff;
+    --sidebar: #e2e8f0;
+    --text: #172033;
+    --muted: #64748b;
+    --border: #cbd5e1;
+}
+
+.app {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 280px;
+    padding: 28px 20px;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    flex-shrink: 0;
+}
+
+.logo {
+    font-size: 23px;
+    color: var(--accent);
+    font-weight: bold;
+}
+
+.sidebar h3 {
+    font-size: 15px;
+    color: var(--muted);
+    margin-bottom: 12px;
+}
+
+.history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    max-height: 55vh;
+}
+
+.history-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 13px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.history-item:hover {
+    border-color: var(--accent);
+}
+
+.history-item small {
+    display: block;
+    color: var(--muted);
+    margin-top: 6px;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 16px;
+    font-weight: bold;
+    transition: 0.25s;
+}
+
+button:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.15);
+}
+
+.clear-btn, .theme-btn, .menu-btn {
+    background: var(--border);
+    color: var(--text);
+}
+
+.main {
+    flex: 1;
+    padding: 35px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.header h1 {
+    font-size: clamp(26px, 4vw, 38px);
+    margin-bottom: 10px;
+}
+
+.header h1 span {
+    color: var(--accent);
+}
+
+.header p {
+    color: var(--muted);
+}
+
+.converter {
+    width: 100%;
+    max-width: 570px;
+    padding: 30px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: 0 0 25px rgba(0,229,255,0.09),
+                0 0 50px rgba(168,85,247,0.06);
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+input, select {
+    width: 100%;
+    padding: 14px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+}
+
+input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 8px rgba(0,229,255,0.2);
+}
+
+.field {
+    margin-bottom: 20px;
+}
+
+.unit-row {
+    display: grid;
+    grid-template-columns: 1fr 45px 1fr;
+    gap: 10px;
+    align-items: end;
+}
+
+.swap-btn {
+    background: transparent;
+    color: var(--accent);
+    font-size: 23px;
+    padding: 10px 0;
+}
+
+.actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.convert-btn {
+    flex: 1;
+    background: linear-gradient(100deg, var(--accent), var(--accent2));
+    color: #080d19;
+}
+
+.reset-btn {
+    background: var(--border);
+    color: var(--text);
+}
+
+.result {
+    display: none;
+    margin-top: 25px;
+    padding: 22px;
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    background: rgba(0,229,255,0.06);
+    text-align: center;
+}
+
+.result h3 {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.result-value {
+    color: var(--accent);
+    font-size: clamp(23px, 4vw, 30px);
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.result-details {
+    color: var(--muted);
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+.message {
+    margin-top: 14px;
+    font-size: 14px;
+    min-height: 18px;
+    color: var(--error);
+}
+
+.empty {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.history-actions {
+    margin-top: auto;
+}
+
+@media(max-width: 800px) {
+    .sidebar {
+        position: fixed;
+        z-index: 10;
+        left: -300px;
+        top: 0;
+        bottom: 0;
+        transition: 0.3s;
+        box-shadow: 5px 0 25px rgba(0,0,0,0.3);
+    }
+
+    .sidebar.open {
+        left: 0;
+    }
+
+    .main {
+        padding: 25px 15px;
+    }
+
+    .menu-btn {
+        position: absolute;
+        top: 18px;
+        left: 15px;
+    }
+}
+
+@media(max-width: 480px) {
+    .converter {
+        padding: 20px 15px;
+    }
+
+    .unit-row {
+        grid-template-columns: 1fr;
+    }
+
+    .swap-btn {
+        transform: rotate(90deg);
+    }
+
+    .actions {
+        flex-direction: column;
+    }
+
+    .header {
+        margin-top: 40px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="logo">⚡ MeasureX</div>
+
+        <div>
+            <h3>CALCULATION HISTORY</h3>
+            <div class="history-list" id="historyList">
+                <p class="empty">No calculations yet.</p>
+            </div>
+        </div>
+
+        <div class="history-actions">
+            <button class="clear-btn" onclick="clearHistory()">
+                Clear History
+            </button>
+            <button class="theme-btn" onclick="toggleTheme()">
+                ☀ / ☾ Theme
+            </button>
+        </div>
+    </aside>
+
+    <main class="main">
+
+        <button class="menu-btn" onclick="toggleSidebar()">☰ History</button>
+
+        <div class="header">
+            <h1>Measurement <span>Converter</span></h1>
+            <p>Convert length units quickly and accurately.</p>
+        </div>
+
+        <section class="converter">
+
+            <div class="field">
+                <label for="value">Enter Measurement</label>
+                <input type="number" id="value"
+                       placeholder="Enter a value"
+                       step="any">
+            </div>
+
+            <div class="unit-row">
+
+                <div class="field">
+                    <label for="fromUnit">From Unit</label>
+                    <select id="fromUnit">
+                        <option value="cm">Centimeter (cm)</option>
+                        <option value="m">Meter (m)</option>
+                        <option value="km">Kilometer (km)</option>
+                        <option value="mm">Millimeter (mm)</option>
+                        <option value="inch">Inch (in)</option>
+                    </select>
+                </div>
+
+                <button class="swap-btn" onclick="swapUnits()"
+                        aria-label="Swap units">⇄</button>
+
+                <div class="field">
+                    <label for="toUnit">To Unit</label>
+                    <select id="toUnit">
+                        <option value="m">Meter (m)</option>
+                        <option value="cm">Centimeter (cm)</option>
+                        <option value="km">Kilometer (km)</option>
+                        <option value="mm">Millimeter (mm)</option>
+                        <option value="inch">Inch (in)</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="actions">
+                <button class="convert-btn" onclick="convert()">
+                    Convert →
+                </button>
+                <button class="reset-btn" onclick="resetConverter()">
+                    Reset
+                </button>
+            </div>
+
+            <div class="message" id="message" role="alert"></div>
+
+            <div class="result" id="result" aria-live="polite">
+                <h3>CONVERSION RESULT</h3>
+                <div class="result-value" id="resultValue"></div>
+                <div class="result-details" id="resultDetails"></div>
+            </div>
+
+        </section>
+
+    </main>
+</div>
+
+<script>
+// All units are converted to meters first.
+const units = {
+    mm: 0.001,
+    cm: 0.01,
+    m: 1,
+    km: 1000,
+    inch: 0.0254
+};
+
+const symbols = {
+    mm: "mm",
+    cm: "cm",
+    m: "m",
+    km: "km",
+    inch: "in"
+};
+
+const valueInput = document.getElementById("value");
+const fromSelect = document.getElementById("fromUnit");
+const toSelect = document.getElementById("toUnit");
+
+let history = [];
+
+try {
+    const saved = JSON.parse(localStorage.getItem("measurementHistory") || "[]");
+    history = Array.isArray(saved) ? saved.filter(item =>
+        item &&
+        Number.isFinite(item.value) &&
+        Number.isFinite(item.result) &&
+        units[item.from] &&
+        units[item.to] &&
+        typeof item.date === "string"
+    ).slice(0, 50) : [];
+} catch {
+    history = [];
+}
+
+function convert() {
+    const rawValue = valueInput.value.trim();
+    const value = Number(rawValue);
+    const from = fromSelect.value;
+    const to = toSelect.value;
+
+    showMessage("");
+
+    if (rawValue === "") {
+        showMessage("Please enter a value.");
+        return;
+    }
+
+    if (!Number.isFinite(value)) {
+        showMessage("Please enter a valid number.");
+        return;
+    }
+
+    if (!units[from] || !units[to]) {
+        showMessage("Please select valid units.");
+        return;
+    }
+
+    if (from === to) {
+        showMessage("Please select two different units.");
+        return;
+    }
+
+    // Convert to meters, then to destination unit.
+    const meters = value * units[from];
+    const result = meters / units[to];
+
+    if (!Number.isFinite(result)) {
+        showMessage("The result is outside the supported numeric range.");
+        return;
+    }
+
+    const formatted = formatNumber(result);
+
+    document.getElementById("resultValue").textContent =
+        `${formatted} ${symbols[to]}`;
+
+    document.getElementById("resultDetails").textContent =
+        `${formatNumber(value)} ${symbols[from]} = ${formatted} ${symbols[to]}`;
+
+    document.getElementById("result").style.display = "block";
+
+    const entry = {
+        value,
+        from,
+        to,
+        result,
+        date: new Date().toLocaleString()
+    };
+
+    history.unshift(entry);
+    history = history.slice(0, 50);
+
+    saveHistory();
+    renderHistory();
+}
+
+function formatNumber(number) {
+    return Number(number.toPrecision(12)).toLocaleString("en-US", {
+        maximumFractionDigits: 12
+    });
+}
+
+function showMessage(message) {
+    document.getElementById("message").textContent = message;
+}
+
+function resetConverter() {
+    valueInput.value = "";
+    document.getElementById("result").style.display = "none";
+    document.getElementById("resultValue").textContent = "";
+    document.getElementById("resultDetails").textContent = "";
+    showMessage("");
+}
+
+function swapUnits() {
+    const temp = fromSelect.value;
+    fromSelect.value = toSelect.value;
+    toSelect.value = temp;
+    resetConverter();
+}
+
+function saveHistory() {
+    try {
+        localStorage.setItem("measurementHistory", JSON.stringify(history));
+    } catch {
+        showMessage("Unable to save history in this browser.");
+    }
+}
+
+function renderHistory() {
+    const list = document.getElementById("historyList");
+
+    if (history.length === 0) {
+        list.innerHTML = '<p class="empty">No calculations yet.</p>';
+        return;
+    }
+
+    list.innerHTML = "";
+
+    history.forEach((item, index) => {
+        const button = document.createElement("button");
+        button.className = "history-item";
+        button.type = "button";
+
+        const conversion = document.createElement("span");
+        conversion.textContent =
+            `${formatNumber(item.value)} ${symbols[item.from]} → ${formatNumber(item.result)} ${symbols[item.to]}`;
+
+        const date = document.createElement("small");
+        date.textContent = item.date;
+
+        button.append(conversion, date);
+
+        button.addEventListener("click", () => {
+            valueInput.value = item.value;
+            fromSelect.value = item.from;
+            toSelect.value = item.to;
+
+            document.getElementById("resultValue").textContent =
+                `${formatNumber(item.result)} ${symbols[item.to]}`;
+
+            document.getElementById("resultDetails").textContent =
+                `${formatNumber(item.value)} ${symbols[item.from]} = ${formatNumber(item.result)} ${symbols[item.to]}`;
+
+            document.getElementById("result").style.display = "block";
+            showMessage("");
+
+            if (window.innerWidth <= 800) {
+                document.getElementById("sidebar").classList.remove("open");
+            }
+        });
+
+        list.appendChild(button);
+    });
+}
+
+function clearHistory() {
+    if (history.length === 0) return;
+
+    if (confirm("Are you sure you want to clear all history?")) {
+        history = [];
+        saveHistory();
+        renderHistory();
+    }
+}
+
+function toggleSidebar() {
+    document.getElementById("sidebar").classList.toggle("open");
+}
+
+function toggleTheme() {
+    document.body.classList.toggle("light");
+
+    localStorage.setItem(
+        "measurementTheme",
+        document.body.classList.contains("light") ? "light" : "dark"
+    );
+}
+
+function loadTheme() {
+    if (localStorage.getItem("measurementTheme") === "light") {
+        document.body.classList.add("light");
+    }
+}
+
+renderHistory();
+loadTheme();
+
+// Allow Enter key to convert.
+valueInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") convert();
+});
+</script>
+
+</body>
+</html>
